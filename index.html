@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Ayurveda Learning</title>
+  
+  <script src="https://unpkg.com/react@18/umd/react.development.js" crossorigin></script>
+  <script src="https://unpkg.com/react-dom@18/umd/react-dom.development.js" crossorigin></script>
+  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+
+  <style>
+    * { box-sizing: border-box; font-family: -apple-system, sans-serif; }
+    body { margin: 0; background-color: #f7f7f7; -webkit-tap-highlight-color: transparent; }
+    
+    .app-container { height: 100dvh; display: flex; flex-direction: column; padding: 20px; max-width: 400px; margin: 0 auto; background-color: white; overflow: hidden; position: relative; }
+    
+    .header { flex-shrink: 0; display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; font-weight: bold; font-size: 20px;}
+    .progress-bar { flex-grow: 1; height: 16px; background-color: #e5e5e5; border-radius: 10px; margin: 0 15px; overflow: hidden; }
+    .progress-fill { height: 100%; background-color: #58cc02; transition: width 0.3s ease; }
+    
+    .content-area { flex-grow: 1; display: flex; flex-direction: column; }
+    .question { font-size: 24px; font-weight: bold; margin-bottom: 30px; color: #3c3c3c; }
+    
+    .option-btn { background: white; border: 2px solid #e5e5e5; padding: 18px; border-radius: 15px; margin-bottom: 12px; font-size: 18px; font-weight: bold; color: #4b4b4b; text-align: left; transition: all 0.2s; }
+    .option-btn.selected { border-color: #84d8ff; background-color: #ddf4ff; color: #1cb0f6; }
+    .option-btn:disabled { opacity: 0.7; }
+    
+    .bottom-bar { flex-shrink: 0; padding-bottom: env(safe-area-inset-bottom); margin-top: 20px; }
+    .check-btn { width: 100%; padding: 18px; border-radius: 15px; border: none; font-size: 20px; font-weight: bold; color: white; background-color: #58cc02; box-shadow: 0 4px 0 #58a700; }
+    .check-btn:disabled { background-color: #e5e5e5; box-shadow: none; color: #afafaf; }
+
+    /* NEW BANNER STYLES */
+    .feedback-banner { position: absolute; bottom: 0; left: 0; width: 100%; padding: 20px 20px max(20px, env(safe-area-inset-bottom)); display: flex; flex-direction: column; transform: translateY(100%); transition: transform 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275); z-index: 100; }
+    .feedback-banner.active { transform: translateY(0); }
+    .feedback-banner.correct { background-color: #d7ffb8; border-top: 2px solid #b8f28b; color: #58a700; }
+    .feedback-banner.incorrect { background-color: #ffdfe0; border-top: 2px solid #ffc1c1; color: #ea2b2b; }
+    .feedback-message { font-size: 24px; font-weight: bold; margin-bottom: 15px; }
+    .continue-btn { width: 100%; padding: 16px; border-radius: 15px; border: none; font-size: 18px; font-weight: bold; color: white; }
+    .correct .continue-btn { background-color: #58cc02; box-shadow: 0 4px 0 #58a700; }
+    .incorrect .continue-btn { background-color: #ff4b4b; box-shadow: 0 4px 0 #ea2b2b; }
+  </style>
+</head>
+<body>
+  <div id="root"></div>
+
+  <script type="text/babel">
+    const { useState } = React;
+
+    const lessonData = [
+      { id: 1, question: "Which element primarily represents Vata?", options: ["Wind", "Fire", "Earth"], correctAnswer: "Wind" },
+      { id: 2, question: "Pitta is responsible for which function?", options: ["Movement", "Metabolism & Digestion", "Structure & Bones"], correctAnswer: "Metabolism & Digestion" }
+    ];
+
+    function App() {
+      const [currentIndex, setCurrentIndex] = useState(0);
+      const [selectedOption, setSelectedOption] = useState(null);
+      const [hearts, setHearts] = useState(5);
+      const [feedbackState, setFeedbackState] = useState(null);
+
+      const currentExercise = lessonData[currentIndex];
+      const progressPercentage = (currentIndex / lessonData.length) * 100;
+
+      const handleCheckAnswer = () => {
+        if (selectedOption === currentExercise.correctAnswer) {
+          setFeedbackState("correct");
+        } else {
+          setFeedbackState("incorrect");
+          setHearts(prev => prev - 1);
+        }
+      };
+
+      const handleContinue = () => {
+        setFeedbackState(null);
+        setSelectedOption(null);
+        if (feedbackState === "correct") {
+          if (currentIndex < lessonData.length - 1) {
+            setCurrentIndex(prev => prev + 1);
+          } else {
+            alert("Unit Complete! 🏆");
+          }
+        }
+      };
+
+      return (
+        <div className="app-container">
+          <div className="header">
+            <span>❌</span>
+            <div className="progress-bar">
+              <div className="progress-fill" style={{ width: `${progressPercentage}%` }}></div>
+            </div>
+            <span>❤️ {hearts}</span>
+          </div>
+
+          <div className="content-area">
+            <div className="question">{currentExercise.question}</div>
+            {currentExercise.options.map((option, index) => (
+              <button 
+                key={index}
+                disabled={feedbackState !== null}
+                className={`option-btn ${selectedOption === option ? "selected" : ""}`}
+                onClick={() => setSelectedOption(option)}
+              >
+                {option}
+              </button>
+            ))}
+          </div>
+
+          {!feedbackState && (
+            <div className="bottom-bar">
+              <button className="check-btn" disabled={!selectedOption} onClick={handleCheckAnswer}>
+                Check
+              </button>
+            </div>
+          )}
+
+          <div className={`feedback-banner ${feedbackState || ""} ${feedbackState ? "active" : ""}`}>
+            <div className="feedback-message">
+              {feedbackState === "correct" ? "✅ Excellent!" : "❌ Not quite right."}
+            </div>
+            {feedbackState === "incorrect" && (
+              <div style={{ marginBottom: "15px", color: "#ea2b2b", fontWeight: "bold" }}>
+                Correct answer: {currentExercise.correctAnswer}
+              </div>
+            )}
+            <button className="continue-btn" onClick={handleContinue}>Continue</button>
+          </div>
+        </div>
+      );
+    }
+
+    const root = ReactDOM.createRoot(document.getElementById('root'));
+    root.render(<App />);
+  </script>
+</body>
+</html>
